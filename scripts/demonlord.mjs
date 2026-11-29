@@ -922,15 +922,19 @@ export const changeExhaustion = () => null;
 /* -------------------------------------------- */
 
 /**
- * The actor's combatants: by the combatant's own actor id, or by its token's current actor. A transformed form's
- * tokens are relinked to the form, but its combatants keep the original's `actorId` (checked live, 14.370 +
- * demonlord 6.2.0), so only the token says they now belong to the form.
+ * The actor's combatants.
+ * A token's own actor (an unlinked token): that token's combatant only, not the other tokens made from the same actor.
+ * A world actor: the combatants whose token's current actor is this one (a transformed form's tokens are relinked to
+ * the form, while their combatants keep the original's `actorId`; checked live, 14.370 + demonlord 6.2.0), and any
+ * other combatant with its `actorId` that has no initiative yet. Those others (unlinked tokens of the actor) have
+ * their own turn speed, so their initiative is never overwritten.
  * @param {Actor|null} actor
  * @param {Combat|null} [combat]
  * @returns {Combatant[]}
  */
 const combatantsOf = (actor, combat = game.combat) => (!actor ? []
-  : combat?.combatants.filter(c => (c.actorId === actor.id) || (c.actor?.id === actor.id)) ?? []);
+  : combat?.combatants.filter(c => (actor.isToken ? c.token === actor.token
+    : (c.actor === actor) || ((c.actorId === actor.id) && (c.initiative === null)))) ?? []);
 
 export const initiativeDue = (actor, combat = game.combat) =>
   combatantsOf(actor, combat).filter(c => (c.initiative === null) && !c.isDefeated);
